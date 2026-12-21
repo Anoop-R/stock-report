@@ -1,6 +1,8 @@
 /* Keeps a copy of the app on this computer so it opens without internet.
    Pages: network first (picks up updates), saved copy when offline. Script/style files: saved copy first. */
-const CACHE = 'stock-app-v2';
+// one cache per app address (the live app and the test zone share the website), never touching the other's
+const PREFIX = 'stock-app:' + new URL(self.registration.scope).pathname + ':';
+const CACHE = PREFIX + 'v3';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './favicon.png'];
 
 const assetsIn = (html) => Array.from(new Set((html.match(/\.\/assets\/[^"')\s]+/g) || [])));
@@ -27,7 +29,8 @@ self.addEventListener('install', (e) => {
 
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {
-    for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);
+    const legacyMine = PREFIX.includes('/stock-report/'); // the first offline copy (named 'stock-app-v…') belonged to the live app
+    for (const k of await caches.keys()) if (k !== CACHE && (k.startsWith(PREFIX) || (legacyMine && k.startsWith('stock-app-v')))) await caches.delete(k);
     await self.clients.claim();
   })());
 });
